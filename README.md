@@ -5,7 +5,7 @@ A responsive React + Express app for converting a single JPG or PNG photo into a
 ## Included
 
 - Responsive dark studio interface
-- JPG and PNG image upload (20 MB limit)
+- JPG and PNG image upload (20 MB selected-file limit), compressed in the browser to fit Vercel's default request-size limit
 - Standard and high-detail generation settings
 - Server-side Tripo API integration (image upload, image-to-3D task creation, and task polling)
 - Live progress feedback
