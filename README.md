@@ -31,6 +31,16 @@ npm run dev
 
 Open http://localhost:5173
 
+## Deploy on Vercel
+
+1. Import this GitHub repository into a new Vercel project.
+2. Keep the project root at the repository root.
+3. The repository includes a Vercel Express entry point and a frontend build command.
+4. In Vercel Project Settings → Environment Variables, add `TRIPO_API_KEY` with your private Tripo key.
+5. Redeploy after adding the environment variable.
+
+The browser compresses the selected image before upload because Vercel Functions have a 4.5 MB default request-body limit. Do not put the API key in the browser or in GitHub.
+
 ## Environment
 
 ```env
