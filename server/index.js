@@ -12,8 +12,8 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    cb(allowed.includes(file.mimetype) ? null : new Error('Only JPG, PNG, and WEBP images are supported.'), allowed.includes(file.mimetype));
+    const allowed = ['image/jpeg', 'image/png'];
+    cb(allowed.includes(file.mimetype) ? null : new Error('Only JPG and PNG images are supported.'), allowed.includes(file.mimetype));
   }
 });
 
