@@ -128,7 +128,9 @@ function App() {
           <button className={quality === 'standard' ? 'quality active' : 'quality'} onClick={() => setQuality('standard')}><b>Standard</b><small>Balanced quality and speed</small></button>
           <button className={quality === 'high' ? 'quality active' : 'quality'} onClick={() => setQuality('high')}><b>High detail</b><small>More geometry and texture detail</small></button>
         </div>
-        <button className="generate" disabled={!file || status === 'working'} onClick={generate}>{status === 'working' ? 'Generating…' : '✦  Generate 3D model'}</button>
+        <a className="free-demo-link" href="https://huggingface.co/spaces/mfurkanyener/hunyuan3d-demo" target="_blank" rel="noreferrer">✦ Try the free Hunyuan3D demo</a>
+        <p className="free-demo-note">Free community demo · Opens separately · Daily GPU limits may apply</p>
+        <button className="generate" disabled={!file || status === 'working'} onClick={generate}>{status === 'working' ? 'Generating…' : 'Generate with Tripo (credits required)'}</button>
         {status === 'working' && <div className="progress-track"><span style={{ width: progress + '%' }} /></div>}
         {message && <p className={status === 'error' ? 'message error' : 'message'}>{message}</p>}
       </div>
