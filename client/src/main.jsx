@@ -17,8 +17,8 @@ function App() {
   function chooseFile(event) {
     const next = event.target.files?.[0];
     if (!next) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(next.type)) {
-      setMessage('Please choose a JPG, PNG, or WEBP image.');
+    if (!['image/jpeg', 'image/png'].includes(next.type)) {
+      setMessage('Please choose a JPG or PNG image.');
       return;
     }
     if (next.size > 20 * 1024 * 1024) {
@@ -88,7 +88,7 @@ function App() {
     </section>
     <section className="workspace">
       <div className="panel upload-panel">
-        <div className="panel-head"><span>01 / SOURCE IMAGE</span><span className="muted">JPG · PNG · WEBP</span></div>
+        <div className="panel-head"><span>01 / SOURCE IMAGE</span><span className="muted">JPG · PNG</span></div>
         <label className="dropzone" htmlFor="image-input">
           {preview ? <img className="source-preview" src={preview} alt="Selected source" /> : <div className="upload-empty"><div className="upload-icon">↥</div><strong>Drop your image here</strong><span>or tap to browse your device</span><small>Maximum file size: 20 MB</small></div>}
         </label>
