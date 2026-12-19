@@ -92,7 +92,7 @@ function App() {
         <label className="dropzone" htmlFor="image-input">
           {preview ? <img className="source-preview" src={preview} alt="Selected source" /> : <div className="upload-empty"><div className="upload-icon">↥</div><strong>Drop your image here</strong><span>or tap to browse your device</span><small>Maximum file size: 20 MB</small></div>}
         </label>
-        <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseFile} hidden />
+        <input id="image-input" type="file" accept="image/jpeg,image/png" onChange={chooseFile} hidden />
         {file && <div className="file-row"><span>▧ {file.name}</span><button className="text-button" onClick={() => { if (preview) URL.revokeObjectURL(preview); setFile(null); setPreview(''); setModelUrl(''); setProgress(0); setStatus('idle'); setMessage(''); }}>Remove</button></div>}
         <div className="quality-label">GENERATION QUALITY</div>
         <div className="quality-options">
