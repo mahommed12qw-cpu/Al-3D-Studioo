@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const app = express();
 const port = process.env.PORT || 3001;
+const TRIPO_BASE = 'https://openapi.tripo3d.ai/v3';
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024 },
@@ -19,23 +20,92 @@ const upload = multer({
 app.use(cors());
 app.use(express.json());
 
+function tripoHeaders(json = false) {
+  return {
+    Authorization: `Bearer ${process.env.TRIPO_API_KEY}`,
+    ...(json ? { 'Content-Type': 'application/json' } : {})
+  };
+}
+
+async function readTripoResponse(response) {
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || (payload.code !== undefined && payload.code !== 0)) {
+    const message = payload.message || payload.error || `Tripo request failed (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
+  return payload.data || {};
+}
+
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'AI 3D Studio API' });
+  res.json({ ok: true, service: 'AI 3D Studio API', providerConfigured: Boolean(process.env.TRIPO_API_KEY) });
 });
 
+// Upload the image to Tripo, then start an asynchronous image-to-3D task.
 app.post('/api/generate-3d', upload.single('image'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Please upload an image first.' });
   if (!process.env.TRIPO_API_KEY) {
-    return res.status(503).json({
-      error: 'The app is deployed, but 3D generation is not connected yet. Add TRIPO_API_KEY to the server environment variables to enable real generation.'
-    });
+    return res.status(503).json({ error: '3D generation is not connected yet. Add TRIPO_API_KEY to the server environment variables.' });
   }
 
-  // Provider integration is intentionally kept server-side. Add the current Tripo API
-  // request flow here after confirming the API account, endpoint version, and response schema.
-  return res.status(501).json({
-    error: 'Tripo API credentials were found, but the provider request adapter is not configured. No image was sent to an external service.'
-  });
+  try {
+    const form = new FormData();
+    form.append('file', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname || 'image-upload');
+    const uploadResponse = await fetch(`${TRIPO_BASE}/files`, {
+      method: 'POST',
+      headers: tripoHeaders(),
+      body: form,
+      signal: AbortSignal.timeout(60000)
+    });
+    const uploaded = await readTripoResponse(uploadResponse);
+    if (!uploaded.file_token) throw new Error('Tripo did not return an image file token.');
+
+    const quality = req.body.quality === 'high' ? 'detailed' : 'standard';
+    const taskResponse = await fetch(`${TRIPO_BASE}/generation/image-to-model`, {
+      method: 'POST',
+      headers: tripoHeaders(true),
+      body: JSON.stringify({
+        input: uploaded.file_token,
+        model: 'v3.1-20260211',
+        enable_image_autofix: true,
+        texture: true,
+        pbr: true,
+        texture_quality: quality,
+        geometry_quality: quality
+      }),
+      signal: AbortSignal.timeout(60000)
+    });
+    const task = await readTripoResponse(taskResponse);
+    if (!task.task_id) throw new Error('Tripo did not return a generation task ID.');
+    res.json({ taskId: task.task_id, status: 'queued', message: 'Your 3D model is being generated.' });
+  } catch (error) {
+    console.error('Tripo generation error:', error.message);
+    res.status(502).json({ error: error.message || 'Could not start 3D generation.' });
+  }
+});
+
+// Check generation progress. The API key remains on the server.
+app.get('/api/tasks/:taskId', async (req, res) => {
+  if (!process.env.TRIPO_API_KEY) return res.status(503).json({ error: '3D generation is not connected yet.' });
+  const taskId = String(req.params.taskId || '');
+  if (!/^[a-zA-Z0-9_-]{8,100}$/.test(taskId)) return res.status(400).json({ error: 'Invalid task ID.' });
+
+  try {
+    const response = await fetch(`${TRIPO_BASE}/tasks/${encodeURIComponent(taskId)}`, {
+      headers: tripoHeaders(),
+      signal: AbortSignal.timeout(30000)
+    });
+    const task = await readTripoResponse(response);
+    res.json({
+      taskId: task.task_id,
+      status: task.status,
+      progress: task.progress ?? 0,
+      modelUrl: task.output?.model_url || null,
+      message: task.status === 'success' ? 'Your 3D model is ready.' : 'Generating your 3D model…'
+    });
+  } catch (error) {
+    console.error('Tripo task query error:', error.message);
+    res.status(502).json({ error: error.message || 'Could not check generation status.' });
+  }
 });
 
 app.use((err, _req, res, _next) => {
