@@ -1,19 +1,25 @@
 # AI 3D Studio
 
-A responsive React web app interface for turning ordinary images into 3D assets, with an interactive 360-degree preview and GLB export area.
+A responsive React + Express app for converting a single JPG or PNG photo into a textured 3D model, previewing it in 360 degrees, and downloading the GLB output.
 
 ## Included
 
 - Responsive dark studio interface
-- JPG, PNG, and WEBP upload validation (20 MB limit)
-- Standard and high-detail quality selection UI
+- JPG and PNG image upload (20 MB limit)
+- Standard and high-detail generation settings
+- Server-side Tripo API integration (image upload, image-to-3D task creation, and task polling)
+- Live progress feedback
 - Interactive GLB preview using Google's `model-viewer`
-- Express API scaffold and health endpoint
-- Server-side image upload validation
+- GLB download link
 
-## Current limitation
+## Connect the 3D generation service
 
-**Real AI image-to-3D generation is not connected yet.** The API currently returns a clear setup message until a verified image-to-3D provider adapter is configured. A Tripo API key alone will not activate conversion yet. No image is sent to an external provider by the current endpoint.
+1. Create a Tripo API key in the official Tripo developer console.
+2. Add it to the backend environment as `TRIPO_API_KEY`.
+3. Never place the key in frontend code or commit it to GitHub.
+4. The current integration uses Tripo API v3 and the image upload, image-to-model, and task query endpoints.
+
+The integration has been added to the code, but it still needs a real API key and a live test. API usage may consume credits according to the provider's pricing.
 
 ## Run locally
 
@@ -27,7 +33,10 @@ Open http://localhost:5173
 
 ## Environment
 
-Set provider credentials only on the backend host after the provider integration has been implemented and tested. Never put API keys in frontend code or commit `.env`.
+```env
+PORT=3001
+TRIPO_API_KEY=your_server_side_key
+``
 
 ## Build
 
@@ -35,3 +44,7 @@ Set provider credentials only on the backend host after the provider integration
 npm run build
 npm start
 ```
+
+## Important
+
+Generated model URLs are provided by the 3D service and may expire. Download completed GLB files promptly and keep a backup.
