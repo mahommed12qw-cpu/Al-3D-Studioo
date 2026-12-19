@@ -113,7 +113,7 @@ app.use((err, _req, res, _next) => {
 });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const distPath = path.resolve(__dirname, '../dist');
+const distPath = path.resolve(__dirname, '../public');
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(distPath));
   app.get('*', (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
