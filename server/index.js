@@ -119,4 +119,9 @@ if (process.env.NODE_ENV === 'production') {
   app.get('*', (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
 }
 
-app.listen(port, () => console.log(`AI 3D Studio API listening on ${port}`));
+// Vercel imports this app as a serverless function; local development starts the listener.
+if (process.env.VERCEL !== '1') {
+  app.listen(port, () => console.log(`AI 3D Studio API listening on ${port}`));
+}
+
+export default app;
