@@ -5,6 +5,33 @@ import './style.css';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Keep the upload below Vercel's default 4.5 MB request limit.
+async function prepareUploadImage(file) {
+  const bitmap = await createImageBitmap(file);
+  let scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+  let quality = 0.88;
+
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (!blob) throw new Error('Could not prepare this image. Please choose another photo.');
+    if (blob.size <= 4 * 1024 * 1024) {
+      bitmap.close?.();
+      return new File([blob], 'ai-3d-source.jpg', { type: 'image/jpeg' });
+    }
+    if (quality > 0.68) quality -= 0.08;
+    else scale *= 0.82;
+  }
+  bitmap.close?.();
+  throw new Error('This image is too large to prepare. Please choose a smaller photo.');
+}
+
 function App() {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
@@ -41,7 +68,9 @@ function App() {
     setMessage('Uploading image securely…');
     try {
       const body = new FormData();
-      body.append('image', file);
+      setMessage('Preparing image for secure upload…');
+      const uploadImage = await prepareUploadImage(file);
+      body.append('image', uploadImage);
       body.append('quality', quality);
       const response = await fetch('/api/generate-3d', { method: 'POST', body });
       const data = await response.json();
